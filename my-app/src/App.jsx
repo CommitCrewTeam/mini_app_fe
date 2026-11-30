@@ -16,9 +16,11 @@ import TokenPage from "./pages/TokenPage";
 import RoleRoute from "./routes/RoleRoute";
 import PermissionRoute from "./routes/PermissionRoute";
 import Unauthorized from "./pages/Unauthorized";
+import Shop from "./pages/Shop";
 
 export default function App() {
   return <AuthProvider><TokenRefreshNotifications /><PermissionProvider><Routes>
+    <Route path="/shop" element={<Shop />} />
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
     <Route element={<PrivateRoute />}><Route element={<DashboardLayout />}>

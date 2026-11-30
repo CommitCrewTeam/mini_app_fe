@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { useState } from "react";
 const items = [
+  { to: "/shop", label: "Cửa hàng", icon: Package },
   { to: "/", label: "Product Import", icon: Upload },
   { to: "/account", label: "My account", icon: User },
   { to: "/change-password", label: "Change password", icon: KeyRound },

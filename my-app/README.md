@@ -21,3 +21,15 @@ Open `/` (the old `/phone-imports` path redirects here). The existing dashboard 
 All API calls use /{service_directory}/api/v1/... through gateway. Vite dev/preview proxies these paths to GATEWAY_URL (default http://localhost:6002). Start config_service on 6001 before gateway. Production hosting must proxy these same paths to gateway. The temporary page guard bypass does not bypass API authentication. Responses must use the `ApiResponse` envelope from `PhoneImportController`.
 
 Run the import checks with `npx vitest run src/test/PhoneImports.test.jsx src/test/phoneImportApi.test.js`; build with `npm run build`.
+
+## Simple storefront
+
+Open `/shop` without signing in. Inventory cards always show stock, an integer quantity input, and an order button (one product type per order). Inactive or sold-out items cannot be ordered. The sidebar also links to this page.
+
+Requests use the existing Vite proxy to gateway (`GATEWAY_URL`, default `http://localhost:6002`):
+- GET `/inventory_service/api/v1/phones`
+- POST `/order_service/api/v1/orders`
+
+Demo orders use `customerId: "demo-customer"`, the selected quantity (1 to available stock) and shipping fee 0. Unit price comes from `detail.price`; missing/invalid prices are visibly marked as a zero-price demo. An accepted order displays its ID and PENDING status, not a claim that stock has already been reserved. Use the refresh button to reload asynchronous stock changes.
+
+Checks: `npx vitest run src/test/Shop.test.jsx` and `npm run build`.
