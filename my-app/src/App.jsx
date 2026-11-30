@@ -8,6 +8,7 @@ import Register from "./pages/auth/Register";
 import { TokenRefreshNotifications } from "./components/common/TokenSessionStatus";
 import Products from "./pages/Products";
 import ImportScreen from "./pages/ImportScreen";
+import AccountImport from "./pages/AccountImport";
 import Authorization from "./pages/Authorization";
 import NotFound from "./pages/NotFound";
 import Account from "./pages/Account";
@@ -26,6 +27,7 @@ export default function App() {
     <Route element={<PrivateRoute />}><Route element={<DashboardLayout />}>
       <Route path="/account" element={<Account />} />
       <Route path="/" element={<ImportScreen />} />
+      <Route path="/account-import" element={<AccountImport />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route element={<PermissionRoute permission="tokens:read" />}>
         <Route path="/tokens" element={<TokenPage />} />

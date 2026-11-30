@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
-import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload } from "lucide-react";
+import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload, Users } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { useState } from "react";
 const items = [
   { to: "/shop", label: "Cửa hàng", icon: Package },
   { to: "/", label: "Product Import", icon: Upload },
+  { to: "/account-import", label: "Account Import", icon: Users },
   { to: "/account", label: "My account", icon: User },
   { to: "/change-password", label: "Change password", icon: KeyRound },
   { to: "/tokens", label: "Quản lý token", icon: Monitor, permission: "tokens:read" },
