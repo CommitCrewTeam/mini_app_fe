@@ -33,4 +33,8 @@
 .shop-message p { margin-top: 6px; }
 .shop-success { background: var(--color-success-bg); color: var(--color-success-text); }
 .shop-error { background: var(--color-danger-bg); color: var(--color-danger-text); }
-@media (max-width: 600px) { .shop-intro { align-items: flex-start; flex-direction: column; } .shop-content { padding-top: 28px; } .shop-header { padding: 20px 24px; } }
+.shop-customer { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.shop-customer-label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.shop-customer-select { flex: 1; min-width: 220px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text-primary); font-size: 15px; }
+.shop-customer-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (max-width: 600px) { .shop-intro { align-items: flex-start; flex-direction: column; } .shop-content { padding-top: 28px; } .shop-header { padding: 20px 24px; } .shop-customer { flex-direction: column; align-items: stretch; } .shop-customer-select { min-width: 0; width: 100%; } }

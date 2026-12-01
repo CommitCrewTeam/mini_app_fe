@@ -8,7 +8,13 @@ type RequestOptions = Omit<RequestInit, "body" | "headers"> & {
   headers?: Record<string, string>;
   token?: string | null;
 };
-type TokenResponse = { accessToken: string; expiresIn: number; refreshToken: string };
+type TokenResponse = { accessToken: string; tokenType: string; userId: string; username: string; refreshToken: string };
+type ApiEnvelope<T> = { success: boolean; data: T; message?: string };
+
+function unwrap<T>(response: ApiEnvelope<T>): T {
+  if (!response?.success || response.data == null) throw new Error(response?.message || "Invalid API response");
+  return response.data;
+}
 type RegisterResponse = { username: string };
 type PasswordChange = { currentPassword: string; newPassword: string };
 type ErrorResponse = { data?: Record<string, unknown>; message?: string; detail?: string };
@@ -105,7 +111,7 @@ async function performRefresh(version: number): Promise<string> {
     const refreshToken = sessionStorage.getItem(REFRESH_TOKEN_KEY);
     if (!refreshToken) throw createApiError(401, null);
     const response = await sendRequest(`${AUTH_URL}/refresh`, { method: "POST", body: { refreshToken } });
-    const result = await parseResponse<TokenResponse>(response);
+    const result = unwrap(await parseResponse<ApiEnvelope<TokenResponse>>(response));
     assertCurrentSession(version);
     sessionStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
     setAccessToken(result.accessToken);
@@ -156,9 +162,9 @@ export async function request<T = unknown>(url: string, { token = accessToken, .
 async function login(username: string, password: string): Promise<TokenResponse> {
   clearSession();
   const version = sessionVersion;
-  const result = await request<TokenResponse>(`${AUTH_URL}/login`, {
+  const result = unwrap(await request<ApiEnvelope<TokenResponse>>(`${AUTH_URL}/login`, {
     method: "POST", body: { username, password }, token: null,
-  });
+  }));
   assertCurrentSession(version);
   sessionStorage.setItem(REFRESH_TOKEN_KEY, result.refreshToken);
   setAccessToken(result.accessToken);
@@ -176,9 +182,9 @@ function changePassword(body: PasswordChange): Promise<void> {
 }
 
 function register(username: string, password: string, role: "USER" | "SUPERVISOR" = "USER"): Promise<RegisterResponse> {
-  return request<RegisterResponse>(`${AUTH_URL}/register`, {
+  return request<ApiEnvelope<RegisterResponse>>(`${AUTH_URL}/register`, {
     method: "POST", body: { username, password, role }, token: null,
-  });
+  }).then(unwrap);
 }
 
 export type RefreshTokenInfo = { id: number; userId: number; expiresAt: string; revoked: boolean; current: boolean };

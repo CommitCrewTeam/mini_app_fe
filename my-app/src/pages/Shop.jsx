@@ -8,6 +8,10 @@ const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "
 
 export default function Shop() {
   const [phones, setPhones] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [accountsError, setAccountsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [orderError, setOrderError] = useState("");
@@ -31,8 +35,28 @@ export default function Shop() {
     return () => controller.abort();
   }, [reload]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setAccountsLoading(true);
+    setAccountsError("");
+    shopApi.listAccounts(controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setAccounts(data);
+      setSelectedAccountId(current => current || data[0]?.id || "");
+    }).catch(error => {
+      if (!controller.signal.aborted) setAccountsError(error.message);
+    }).finally(() => {
+      if (!controller.signal.aborted) setAccountsLoading(false);
+    });
+    return () => controller.abort();
+  }, []);
+
   async function buy(phone) {
     if (submitting.current || !phone.active || phone.stock <= 0) return;
+    if (!selectedAccountId) {
+      setOrderError("Vui lòng chọn khách hàng trước khi đặt hàng.");
+      return;
+    }
     const quantity = Number(quantities[phone.id] ?? 1);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > phone.stock) return;
     submitting.current = true;
@@ -40,7 +64,7 @@ export default function Shop() {
     setOrderError("");
     setOrder(null);
     try {
-      setOrder(await shopApi.order(phone, quantity));
+      setOrder(await shopApi.order(phone, quantity, selectedAccountId));
     } catch (error) {
       setOrderError(`${error.message} Nếu kết nối bị ngắt, hãy kiểm tra đơn trước khi đặt lại.`);
     } finally {
@@ -62,7 +86,28 @@ export default function Shop() {
           <RefreshCw size={17} /> {loading ? "Đang tải…" : "Làm mới kho"}
         </button>
       </section>
-      <p className="shop-note">Trang đặt thử · Chọn số lượng trước khi đặt · Phí giao hàng 0đ · Khách demo</p>
+      <p className="shop-note">Trang đặt thử · Chọn số lượng trước khi đặt · Phí giao hàng 0đ</p>
+      <section className="shop-customer" aria-label="Chọn khách hàng">
+        <label className="shop-customer-label" htmlFor="shop-customer-select">Khách hàng</label>
+        <select
+          id="shop-customer-select"
+          aria-label="Chọn khách hàng"
+          className="shop-customer-select"
+          value={selectedAccountId}
+          disabled={accountsLoading || accounts.length === 0}
+          onChange={event => setSelectedAccountId(event.target.value)}
+        >
+          {accountsLoading && <option value="">Đang tải khách hàng…</option>}
+          {!accountsLoading && accounts.length === 0 && <option value="">Không có khách hàng</option>}
+          {!accountsLoading && accounts.length > 0 && <option value="">-- Chọn khách hàng --</option>}
+          {accounts.map(account => (
+            <option key={account.id} value={account.id}>
+              {account.username}{account.active ? "" : " (không hoạt động)"}
+            </option>
+          ))}
+        </select>
+        {accountsError && <p role="alert" className="shop-unavailable">{accountsError}</p>}
+      </section>
       {order && <div role="status" className="shop-message shop-success">
         <strong>Đã tiếp nhận đơn #{order.id}</strong>
         <p>Trạng thái: {order.status || "PENDING"}. Đơn đang chờ xử lý, chưa xác nhận giữ hàng. Bấm “Làm mới kho” để xem tồn kho mới nhất.</p>
@@ -95,7 +140,7 @@ export default function Shop() {
                     onChange={event => setQuantities(values => ({ ...values, [phone.id]: event.target.value }))} />
                 </label>
                 {available && !validQuantity && <p className="shop-unavailable">Nhập số nguyên từ 1 đến {phone.stock}.</p>}
-                <button className="shop-buy" disabled={!available || !validQuantity || buying !== null} onClick={() => buy(phone)} aria-label={`Đặt hàng ${name}`}>
+                <button className="shop-buy" disabled={!available || !validQuantity || buying !== null || !selectedAccountId} onClick={() => buy(phone)} aria-label={`Đặt hàng ${name}`}>
                   <ShoppingBag size={17} /> {buying === phone.id ? "Đang gửi đơn…" : !phone.active ? "Chưa mở bán" : phone.stock <= 0 ? "Hết hàng" : "Đặt hàng"}
                 </button>
               </div>

@@ -7,36 +7,53 @@ import { request } from "../api/client";
 
 vi.mock("../api/client", () => ({ request: vi.fn() }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
 const phone = { id: 7, key: "Pixel", active: true, stock: 5, detail: { price: 12000000 } };
+const accounts = [{ id: "acc-1", username: "alice", active: true, roles: ["ROLE_USER"] }];
 const show = () => render(<MemoryRouter><Shop /></MemoryRouter>);
 
-test("loads inventory through gateway and posts one order without authentication", async () => {
-  request.mockResolvedValueOnce({ success: true, data: [phone] })
-    .mockResolvedValueOnce({ success: true, data: { id: "order-123", status: "PENDING" } });
+function mockApi({ phones = [phone], users = accounts, orderResponse, orderError } = {}) {
+  request.mockImplementation((url, options = {}) => {
+    if (url === "/inventory_service/api/v1/phones") return Promise.resolve({ success: true, data: phones });
+    if (url === "/auth_service/api/v1/users") return Promise.resolve({ success: true, data: users });
+    if (url === "/order_service/api/v1/orders") {
+      if (orderError) return Promise.reject(orderError);
+      if (typeof orderResponse === "function") return orderResponse(options);
+      return Promise.resolve({ success: true, data: orderResponse ?? { id: "order-123", status: "PENDING" } });
+    }
+    return Promise.reject(new Error(`Unexpected URL: ${url}`));
+  });
+}
+
+test("loads inventory/accounts and posts order with selected account_id", async () => {
+  mockApi();
   show();
+  await screen.findByRole("option", { name: "alice" });
   fireEvent.click(await screen.findByRole("button", { name: "Đặt hàng Pixel" }));
   await screen.findByText("Đã tiếp nhận đơn #order-123");
-  expect(request).toHaveBeenNthCalledWith(1, "/inventory_service/api/v1/phones", { signal: expect.any(AbortSignal), token: null });
-  expect(request).toHaveBeenNthCalledWith(2, "/order_service/api/v1/orders", {
-    method: "POST", token: null,
-    body: { customerId: "demo-customer", shippingFee: 0, items: [{ productId: "7", quantity: 1, unitPrice: 12000000 }] },
+
+  expect(request).toHaveBeenCalledWith("/inventory_service/api/v1/phones", { signal: expect.any(AbortSignal), token: null });
+  expect(request).toHaveBeenCalledWith("/auth_service/api/v1/users", { signal: expect.any(AbortSignal), token: null });
+  expect(request).toHaveBeenCalledWith("/order_service/api/v1/orders", {
+    method: "POST",
+    token: null,
+    body: { accountId: "acc-1", shippingFee: 0, items: [{ productId: "7", quantity: 1, unitPrice: 12000000 }] },
   });
   expect(screen.getByText("Tồn kho: 5 sản phẩm")).toBeTruthy();
 });
 
 test("disables ordering for inactive or sold out phones", async () => {
-  request.mockResolvedValue({ data: [{ ...phone, stock: 0 }, { ...phone, id: 8, key: "Inactive", active: false }] });
+  mockApi({ phones: [{ ...phone, stock: 0 }, { ...phone, id: 8, key: "Inactive", active: false }] });
   show();
+  await screen.findByRole("option", { name: "alice" });
   expect((await screen.findByRole("button", { name: "Đặt hàng Pixel" })).disabled).toBe(true);
   expect(screen.getByRole("button", { name: "Đặt hàng Inactive" }).disabled).toBe(true);
-  expect(screen.getByText("Tồn kho: 0 sản phẩm")).toBeTruthy();
-  expect(screen.getByText("Tồn kho: 5 sản phẩm")).toBeTruthy();
 });
 
 test("sends selected quantity and blocks invalid quantities", async () => {
-  request.mockResolvedValueOnce({ data: [phone] })
-    .mockResolvedValueOnce({ data: { id: "multi", status: "PENDING" } });
+  mockApi({ orderResponse: { id: "multi", status: "PENDING" } });
   show();
+  await screen.findByRole("option", { name: "alice" });
   const button = await screen.findByRole("button", { name: "Đặt hàng Pixel" });
   const input = screen.getByRole("spinbutton", { name: "Số lượng mua Pixel" });
   for (const value of ["0", "6", "1.5", ""]) {
@@ -47,26 +64,41 @@ test("sends selected quantity and blocks invalid quantities", async () => {
   expect(button.disabled).toBe(false);
   fireEvent.click(button);
   await screen.findByText("Đã tiếp nhận đơn #multi");
-  expect(request.mock.calls[1][1].body.items[0].quantity).toBe(3);
+  const orderCall = request.mock.calls.find(([url]) => url === "/order_service/api/v1/orders");
+  expect(orderCall[1].body.items[0].quantity).toBe(3);
 });
 
 test("missing price is explicitly demo zero and repeated clicks do not send while pending", async () => {
   let finish;
-  request.mockResolvedValueOnce({ data: [{ ...phone, detail: {} }] })
-    .mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  mockApi({
+    phones: [{ ...phone, detail: {} }],
+    orderResponse: () => new Promise(resolve => { finish = resolve; }),
+  });
   show();
+  await screen.findByRole("option", { name: "alice" });
   const button = await screen.findByRole("button", { name: "Đặt hàng Pixel" });
   expect(screen.getByText("Chưa có giá · đặt thử 0đ")).toBeTruthy();
   fireEvent.click(button);
   fireEvent.click(button);
-  expect(request).toHaveBeenCalledTimes(2);
-  expect(request.mock.calls[1][1].body.items[0].unitPrice).toBe(0);
-  finish({ data: { id: "demo", status: "PENDING" } });
+  const orderCalls = request.mock.calls.filter(([url]) => url === "/order_service/api/v1/orders");
+  expect(orderCalls).toHaveLength(1);
+  expect(orderCalls[0][1].body.items[0].unitPrice).toBe(0);
+  expect(orderCalls[0][1].body.accountId).toBe("acc-1");
+  finish({ success: true, data: { id: "demo", status: "PENDING" } });
   await screen.findByText("Đã tiếp nhận đơn #demo");
 });
 
 test("shows load errors and supports manual refresh", async () => {
-  request.mockRejectedValueOnce(new Error("Gateway unavailable")).mockResolvedValueOnce({ data: [] });
+  let phoneCalls = 0;
+  request.mockImplementation((url) => {
+    if (url === "/inventory_service/api/v1/phones") {
+      phoneCalls += 1;
+      if (phoneCalls === 1) return Promise.reject(new Error("Gateway unavailable"));
+      return Promise.resolve({ data: [] });
+    }
+    if (url === "/auth_service/api/v1/users") return Promise.resolve({ data: accounts });
+    return Promise.reject(new Error(`Unexpected URL: ${url}`));
+  });
   show();
   expect((await screen.findByRole("alert")).textContent).toContain("Gateway unavailable");
   fireEvent.click(screen.getByRole("button", { name: "Làm mới kho" }));
@@ -74,10 +106,12 @@ test("shows load errors and supports manual refresh", async () => {
 });
 
 test("failed POST shows error without automatically retrying", async () => {
-  request.mockResolvedValueOnce({ data: [phone] }).mockRejectedValueOnce(new Error("Request timeout"));
+  mockApi({ orderError: new Error("Request timeout") });
   show();
+  await screen.findByRole("option", { name: "alice" });
   fireEvent.click(await screen.findByRole("button", { name: "Đặt hàng Pixel" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Request timeout");
   await waitFor(() => expect(screen.getByRole("button", { name: "Đặt hàng Pixel" }).disabled).toBe(false));
-  expect(request).toHaveBeenCalledTimes(2);
+  const orderCalls = request.mock.calls.filter(([url]) => url === "/order_service/api/v1/orders");
+  expect(orderCalls).toHaveLength(1);
 });

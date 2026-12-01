@@ -15,15 +15,24 @@ export const shopApi = {
     }
     return result.data;
   },
-  async order(phone, quantity = 1) {
+  async listAccounts(signal) {
+    const result = await request("/auth_service/api/v1/users", { signal });
+    if (result?.success === false || !Array.isArray(result?.data)) {
+      throw new Error(result?.message || "Không thể tải danh sách khách hàng.");
+    }
+    return result.data;
+  },
+  async order(phone, quantity = 1, accountId) {
+    if (!accountId) {
+      throw new Error("Vui lòng chọn khách hàng.");
+    }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > phone.stock) {
       throw new Error("Số lượng mua phải từ 1 đến số lượng tồn kho.");
     }
     const result = await request("/order_service/api/v1/orders", {
       method: "POST",
-      token: null,
       body: {
-        customerId: "demo-customer",
+        accountId,
         shippingFee: 0,
         items: [{ productId: String(phone.id), quantity, unitPrice: phonePrice(phone) ?? 0 }],
       },
