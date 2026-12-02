@@ -68,21 +68,21 @@ test("sends selected quantity and blocks invalid quantities", async () => {
   expect(orderCall[1].body.items[0].quantity).toBe(3);
 });
 
-test("missing price is explicitly demo zero and repeated clicks do not send while pending", async () => {
+test.each([undefined, 0, -1, "invalid"])("invalid price %s uses a positive demo price and prevents duplicate orders", async (price) => {
   let finish;
   mockApi({
-    phones: [{ ...phone, detail: {} }],
+    phones: [{ ...phone, detail: { price } }],
     orderResponse: () => new Promise(resolve => { finish = resolve; }),
   });
   show();
   await screen.findByRole("option", { name: "alice" });
   const button = await screen.findByRole("button", { name: "Đặt hàng Pixel" });
-  expect(screen.getByText("Chưa có giá · đặt thử 0đ")).toBeTruthy();
+  expect(screen.getByText("Giá đặt thử · sản phẩm chưa có giá hợp lệ")).toBeTruthy();
   fireEvent.click(button);
   fireEvent.click(button);
   const orderCalls = request.mock.calls.filter(([url]) => url === "/order_service/api/v1/orders");
   expect(orderCalls).toHaveLength(1);
-  expect(orderCalls[0][1].body.items[0].unitPrice).toBe(0);
+  expect(orderCalls[0][1].body.items[0].unitPrice).toBe(1000);
   expect(orderCalls[0][1].body.accountId).toBe("acc-1");
   finish({ success: true, data: { id: "demo", status: "PENDING" } });
   await screen.findByText("Đã tiếp nhận đơn #demo");
@@ -114,4 +114,12 @@ test("failed POST shows error without automatically retrying", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Đặt hàng Pixel" }).disabled).toBe(false));
   const orderCalls = request.mock.calls.filter(([url]) => url === "/order_service/api/v1/orders");
   expect(orderCalls).toHaveLength(1);
+});
+
+test("validation errors do not show a connection warning", async () => {
+  mockApi({ orderError: Object.assign(new Error("Payment amount must be positive"), { status: 400 }) });
+  show();
+  await screen.findByRole("option", { name: "alice" });
+  fireEvent.click(await screen.findByRole("button", { name: "Đặt hàng Pixel" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("Payment amount must be positive");
 });

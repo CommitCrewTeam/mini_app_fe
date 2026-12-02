@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Smartphone, ShoppingBag, RefreshCw } from "lucide-react";
-import { phonePrice, shopApi } from "../api/shop";
+import { DEMO_UNIT_PRICE, phonePrice, shopApi } from "../api/shop";
 import "./Shop.css";
 
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
@@ -42,14 +42,14 @@ export default function Shop() {
     shopApi.listAccounts(controller.signal).then(data => {
       if (controller.signal.aborted) return;
       setAccounts(data);
-      setSelectedAccountId(current => current || data[0]?.id || "");
+      setSelectedAccountId(current => data.some(account => account.id === current) ? current : data[0]?.id || "");
     }).catch(error => {
       if (!controller.signal.aborted) setAccountsError(error.message);
     }).finally(() => {
       if (!controller.signal.aborted) setAccountsLoading(false);
     });
     return () => controller.abort();
-  }, []);
+  }, [reload]);
 
   async function buy(phone) {
     if (submitting.current || !phone.active || phone.stock <= 0) return;
@@ -66,7 +66,8 @@ export default function Shop() {
     try {
       setOrder(await shopApi.order(phone, quantity, selectedAccountId));
     } catch (error) {
-      setOrderError(`${error.message} Nếu kết nối bị ngắt, hãy kiểm tra đơn trước khi đặt lại.`);
+      const uncertain = error instanceof TypeError || error.name === "TimeoutError" || error.status >= 500;
+      setOrderError(uncertain ? `${error.message} Hãy kiểm tra đơn trước khi đặt lại.` : error.message);
     } finally {
       submitting.current = false;
       setBuying(null);
@@ -82,8 +83,8 @@ export default function Shop() {
       <section className="shop-intro">
         <div><p className="shop-eyebrow">ĐIỆN THOẠI</p><h1>Chọn máy bạn thích.</h1>
           <p>Xem sản phẩm, kiểm tra tồn kho và đặt hàng chỉ với một lần bấm.</p></div>
-        <button className="shop-refresh" disabled={loading} onClick={() => setReload(value => value + 1)}>
-          <RefreshCw size={17} /> {loading ? "Đang tải…" : "Làm mới kho"}
+        <button className="shop-refresh" disabled={loading || accountsLoading} onClick={() => setReload(value => value + 1)}>
+          <RefreshCw size={17} /> {loading || accountsLoading ? "Đang tải…" : "Làm mới kho"}
         </button>
       </section>
       <p className="shop-note">Trang đặt thử · Chọn số lượng trước khi đặt · Phí giao hàng 0đ</p>
@@ -98,7 +99,7 @@ export default function Shop() {
           onChange={event => setSelectedAccountId(event.target.value)}
         >
           {accountsLoading && <option value="">Đang tải khách hàng…</option>}
-          {!accountsLoading && accounts.length === 0 && <option value="">Không có khách hàng</option>}
+          {!accountsLoading && accounts.length === 0 && <option value="">{accountsError ? "Chưa tải được khách hàng" : "Không có khách hàng"}</option>}
           {!accountsLoading && accounts.length > 0 && <option value="">-- Chọn khách hàng --</option>}
           {accounts.map(account => (
             <option key={account.id} value={account.id}>
@@ -130,8 +131,8 @@ export default function Shop() {
               <div className="shop-card-body">
                 <h2>{name}</h2>
                 <p className="shop-specs">{[detail.storage, detail.color].filter(Boolean).join(" · ") || "Thông tin đang cập nhật"}</p>
-                <p className="shop-price">{currency.format(price ?? 0)}</p>
-                {price === null && <p className="shop-demo-price">Chưa có giá · đặt thử 0đ</p>}
+                <p className="shop-price">{currency.format(price ?? DEMO_UNIT_PRICE)}</p>
+                {price === null && <p className="shop-demo-price">Giá đặt thử · sản phẩm chưa có giá hợp lệ</p>}
                 <p className="shop-stock">Tồn kho: {phone.stock} sản phẩm</p>
                 {!phone.active && <p className="shop-unavailable">Chưa mở bán — cần bật mở bán trong kho.</p>}
                 <label className="shop-quantity" htmlFor={`quantity-${phone.id}`}>Số lượng mua
