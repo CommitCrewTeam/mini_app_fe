@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { phoneImportApi } from "../api/phoneImports";
 
 const colors = {
@@ -102,7 +102,7 @@ export default function PhoneImportDetail({ importId, onClose }) {
         <span>Mode: <strong>{header.mode}</strong></span>
         <button type="button" className="action-button" aria-label="Giải thích dữ liệu import"
           aria-expanded={showExplanation} aria-controls="import-data-explanation"
-          onClick={() => setShowExplanation(value => !value)}>…</button>
+          onClick={() => setShowExplanation(value => !value)}>?</button>
       </div>
       {showExplanation && <p id="import-data-explanation" className="mt-2 text-sm text-[var(--color-text-secondary)]">
         Dữ liệu của các dòng trong lần import này. CREATE tạo điện thoại mới; UPDATE thay thông tin; RESTOCK cộng số lượng. Không phải bản so sánh trước/sau của Phone.
@@ -120,7 +120,7 @@ export default function PhoneImportDetail({ importId, onClose }) {
     {data && <>
       <div className="overflow-x-auto" aria-busy={loading}>
         <table className="data-table">
-          <thead><tr><th>Dòng CSV</th><th>Draft ID</th><th>Key</th><th>Detail</th><th>Quantity</th><th>Status</th><th>Lỗi / cảnh báo</th><th>Draft version</th><th>Phone version lúc validate</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>Dòng CSV</th><th>Draft ID</th><th>Key</th><th>Detail</th><th>Quantity</th><th>Status</th><th>Lỗi / cảnh báo</th><th>Draft version</th><th>Phone version lúc validate</th></tr></thead>
           <tbody>{data.content.map(row => <tr key={row.id}>
             <td>{row.rowNumber}</td><td>{row.id}</td><td className="break-words">{row.key ?? "—"}</td>
             <td><pre className="min-w-64 whitespace-pre-wrap break-words text-xs">{row.detail == null ? "—" : JSON.stringify(row.detail, null, 2)}</pre></td>

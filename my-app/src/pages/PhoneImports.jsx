@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { phoneImportApi } from "../api/phoneImports";
 import PhoneImportDetail from "../components/PhoneImportDetail";
 
@@ -143,7 +143,7 @@ export default function PhoneImports() {
         </form>
       </div>
       {importId && <div className="mb-3 flex flex-wrap items-center gap-3">
-        <p className="text-sm">Import #{importId}{job != null && ` · Job execution #${job}`}</p>
+        <p className="text-sm">Import #{importId}{job != null && ` • Job execution #${job}`}</p>
         <button type="button" className="action-button" disabled={!stat} onClick={() => setViewId(importId)}>Xem chi tiết</button>
       </div>}
       <div className="overflow-x-auto">

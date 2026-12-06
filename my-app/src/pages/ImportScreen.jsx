@@ -1,10 +1,10 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import PhoneImports from "./PhoneImports";
 import PhoneImportList from "./PhoneImportList";
 
 const TABS = [
   { id: "list", label: "Danh sách import" },
-  { id: "import", label: "New import" },
+  { id: "import", label: "Import mới" },
 ];
 
 export default function ImportScreen() {

@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -15,11 +15,11 @@ test("screen switches between the Danh sách import tab and the import form tab"
   render(<MemoryRouter><ImportScreen /></MemoryRouter>);
 
   expect(screen.getByRole("button", { name: "Danh sách import" }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("button", { name: "New import" }).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("button", { name: "Import mới" }).getAttribute("aria-pressed")).toBe("false");
   await screen.findByText(/Không có import/);
   expect(phoneImportApi.list).toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "New import" }));
+  fireEvent.click(screen.getByRole("button", { name: "Import mới" }));
   expect(screen.getByLabelText("File CSV")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Tải lên và import" })).toBeTruthy();
 

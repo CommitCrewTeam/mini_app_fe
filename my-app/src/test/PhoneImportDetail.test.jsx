@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PhoneImportDetail from "../components/PhoneImportDetail";
@@ -42,4 +42,3 @@ test("allows retry after failing to load details", async () => {
   await screen.findByText("phone-a");
   expect(screen.queryByRole("alert")).toBeNull();
 });
-

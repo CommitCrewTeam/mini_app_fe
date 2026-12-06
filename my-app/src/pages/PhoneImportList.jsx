@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { phoneImportApi } from "../api/phoneImports";
 import PhoneImportDetail from "../components/PhoneImportDetail";
 
@@ -79,7 +79,7 @@ export default function PhoneImportList() {
   }
 
   return <section className="panel">
-    <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Tra cứu lịch sử các file import đã tải, với filter theo trạng thái và chế độ.</p>
+    <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Tra cứu lịch sử các file import đã tải, với bộ lọc theo trạng thái và chế độ.</p>
     {error && <p role="alert" className="text-red-600 mb-3">{error}</p>}
     {actionError && <p role="alert" className="text-red-600 mb-3">{actionError}</p>}
     {notice && <p role="status" className="mb-3">{notice}</p>}
@@ -120,14 +120,14 @@ export default function PhoneImportList() {
             {item.status === "VALIDATE_SUCCEEDED" && <label className="mt-2 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={acceptedWarnings[item.id] === true} disabled={approvingId !== null}
                 onChange={event => setAcceptedWarnings(current => ({ ...current, [item.id]: event.target.checked }))} />
-              Tôi đồng ý áp dụng cả dòng có cảnh báo
+              Tôi đồng ý áp dụng các dòng có cảnh báo
             </label>}
           </td>
         </tr>)}</tbody>
       </table>
     </div>
 
-    {!loading && imports.length === 0 && <p className="mt-4 text-sm text-[var(--color-text-secondary)]">Không có import nào phù hợp với filter hiện tại.</p>}
+    {!loading && imports.length === 0 && <p className="mt-4 text-sm text-[var(--color-text-secondary)]">Không có import nào phù hợp với bộ lọc hiện tại.</p>}
 
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
