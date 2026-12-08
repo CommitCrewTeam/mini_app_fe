@@ -19,6 +19,7 @@ export default function OrderImportList() {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [approvingId, setApprovingId] = useState(null);
+  const [executingId, setExecutingId] = useState(null);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const submitting = useRef(false);
@@ -48,6 +49,7 @@ export default function OrderImportList() {
 
   const totalPages = totalElements > 0 ? Math.ceil(totalElements / size) : 0;
   const canApprove = status => status === "PENDING" || status === "APPROVE_FAILED";
+  const canExecute = status => status === "APPROVE_SUCCEEDED" || status === "APPROVE_FAILED";
 
   async function approve(item) {
     if (submitting.current || !canApprove(item.status) || !/^\d+$/.test(String(item.id))) return;
@@ -68,8 +70,30 @@ export default function OrderImportList() {
     }
   }
 
+  async function execute(item) {
+    if (submitting.current || !canExecute(item.status) || !/^\d+$/.test(String(item.id))) return;
+    submitting.current = true;
+    setExecutingId(item.id);
+    setActionError("");
+    setNotice("");
+    try {
+      const result = await orderImportApi.execute(item.id);
+      const pendingOrders = Number(result?.pendingOrders || 0);
+      setNotice(pendingOrders > 0
+        ? `Đã gửi execute cho ${pendingOrders} đơn PENDING của import #${item.id}. Hệ thống đang chạy lại giữ kho/thanh toán.`
+        : `Import #${item.id} không có đơn PENDING để execute.`);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      submitting.current = false;
+      setExecutingId(null);
+      setReload(value => value + 1);
+    }
+  }
+
   return <section className="panel">
-    <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Danh sách các lần import đơn hàng theo batch (CSV).</p>
+    <p className="mt-1 mb-1 text-[var(--color-text-secondary)]">Danh sách các lần import đơn hàng theo batch (CSV).</p>
+    <p className="mb-4 text-sm text-[var(--color-text-secondary)]">Execute chạy lại các đơn còn <strong>PENDING</strong> của import: giữ kho, tạo thanh toán hoặc huỷ đơn.</p>
     {error && <p role="alert" className="text-red-600 mb-3">{error}</p>}
     {actionError && <p role="alert" className="text-red-600 mb-3">{actionError}</p>}
     {notice && <p role="status" className="mb-3 text-[var(--color-success-text)]">{notice}</p>}
@@ -91,9 +115,12 @@ export default function OrderImportList() {
           <td>{item.updatedAt ? new Date(item.updatedAt).toLocaleString("vi-VN") : ""}</td>
           <td>
             <button type="button" className="action-button mr-2" aria-label={`Xem import #${item.id}`} onClick={() => setViewId(item.id)}>Xem</button>
-            <button type="button" className="action-button" aria-label={`Approve import #${item.id}`}
-              disabled={loading || approvingId !== null || !canApprove(item.status) || !/^\d+$/.test(String(item.id))}
+            <button type="button" className="action-button mr-2" aria-label={`Approve import #${item.id}`}
+              disabled={loading || approvingId !== null || executingId !== null || !canApprove(item.status) || !/^\d+$/.test(String(item.id))}
               onClick={() => approve(item)}>{approvingId === item.id ? "Đang gửi…" : "Approve"}</button>
+            <button type="button" className="action-button" aria-label={`Execute import #${item.id}`}
+              disabled={loading || approvingId !== null || executingId !== null || !canExecute(item.status) || !/^\d+$/.test(String(item.id))}
+              onClick={() => execute(item)}>{executingId === item.id ? "Đang gửi…" : "Execute"}</button>
           </td>
         </tr>)}</tbody>
       </table>

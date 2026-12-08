@@ -17,4 +17,5 @@ export const orderImportApi = {
     return call("", { method: "POST", body });
   },
   approve: id => call(`/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  execute: id => call(`/${encodeURIComponent(id)}/execute`, { method: "POST" }),
 };
