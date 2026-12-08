@@ -110,7 +110,7 @@ export default function OrderImportDetail({ importId, onClose }) {
     {data && <>
       <div className="overflow-x-auto" aria-busy={loading}>
         <table className="data-table">
-          <thead><tr><th>Dòng CSV</th><th>Draft ID</th><th>Account ID</th><th>Product ID</th><th>Số lượng</th><th>Đơn giá</th><th>Phí ship</th><th>Order ID</th><th>Status</th><th>Lỗi</th></tr></thead>
+          <thead><tr><th>Dòng CSV</th><th>Draft ID</th><th>Account ID</th><th>Product ID</th><th>Số lượng</th><th>Đơn giá</th><th>Phí ship</th><th>Bước giả lập lỗi</th><th>Order ID</th><th>Status</th><th>Lỗi</th></tr></thead>
           <tbody>{(data.records || []).map(row => <tr key={row.id}>
             <td>{row.rowNumber}</td>
             <td>{row.id}</td>
@@ -119,6 +119,7 @@ export default function OrderImportDetail({ importId, onClose }) {
             <td>{row.quantity}</td>
             <td>{row.unitPrice}</td>
             <td>{row.shippingFee}</td>
+            <td className="whitespace-nowrap">{(row.saga_step_fail ?? row.sagaStepFail ?? []).join(" | ") || "Không"}</td>
             <td className="break-all">{row.orderId || "—"}</td>
             <td><Status value={row.status} /></td>
             <td className="min-w-48 whitespace-pre-wrap break-words">{row.error || "—"}</td>

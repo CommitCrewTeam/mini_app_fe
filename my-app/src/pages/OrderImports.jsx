@@ -172,16 +172,24 @@ export default function OrderImports() {
 
     <section className="panel" aria-labelledby="order-import-format-title">
       <h2 id="order-import-format-title" className="text-lg font-semibold">Định dạng file CSV</h2>
-      <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Mỗi dòng là một đơn hàng 1 sản phẩm. <code>accountId</code> là UUID tài khoản auth, <code>productId</code> là ID phone (số).</p>
+      <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Mỗi dòng là một đơn hàng 1 sản phẩm. <code>accountId</code> là ID tài khoản auth (số nguyên dương), <code>productId</code> là ID phone (số nguyên dương). Thay ID trong mẫu bằng ID thực tế của bạn.</p>
       <div className="overflow-x-auto">
         <table className="data-table">
-          <thead><tr><th>accountId</th><th>productId</th><th>quantity</th><th>unitPrice</th><th>shippingFee</th></tr></thead>
+          <thead><tr><th>accountId</th><th>productId</th><th>quantity</th><th>unitPrice</th><th>shippingFee</th><th>saga_step_fail</th></tr></thead>
           <tbody>
-            <tr><td>cb0e165e-6070-4bed-ac0f-968566b99db5</td><td>2</td><td>2</td><td>1000</td><td>20000</td></tr>
-            <tr><td>87b16de0-feb9-4190-8c6f-e42ddf50a758</td><td>4</td><td>1</td><td>10000</td><td>15000</td></tr>
+            <tr><td>1</td><td>2</td><td>2</td><td>1000</td><td>20000</td><td aria-label="Không giả lập lỗi"></td></tr>
+            <tr><td>1</td><td>4</td><td>1</td><td>10000</td><td>15000</td><td>PAYMENT</td></tr>
+            <tr><td>2</td><td>2</td><td>1</td><td>1000</td><td>20000</td><td>SHIPPING</td></tr>
+            <tr><td>2</td><td>4</td><td>1</td><td>10000</td><td>15000</td><td>PAYMENT|SHIPPING</td></tr>
           </tbody>
         </table>
       </div>
+      <p className="mt-4 text-sm text-[var(--color-text-secondary)]">
+        Cột thứ 6 <code>saga_step_fail</code> không bắt buộc. Để trống nếu không giả lập lỗi;
+        dùng <code>PAYMENT</code>, <code>SHIPPING</code> hoặc <code>PAYMENT|SHIPPING</code> (viết hoa)
+        để chọn bước cần giả lập lỗi. File cũ 5 cột vẫn được hỗ trợ. Giữ đúng thứ tự cột và dòng tiêu đề như mẫu.
+      </p>
+      <a className="action-button inline-flex mt-4" href={`${import.meta.env.BASE_URL}templates/order-import.csv`} download="order-import.csv">Tải CSV mẫu</a>
       <p className="mt-4 text-xs text-[var(--color-text-secondary)]">Sau khi approve, hệ thống tạo order PENDING và chạy tiếp luồng giữ kho/thanh toán bất đồng bộ như đặt hàng thường.</p>
     </section>
   </div>;
