@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload, Users, FileSpreadsheet } from "lucide-react";
+import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload, Users, FileSpreadsheet, ShoppingCart } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { useState } from "react";
@@ -13,6 +13,7 @@ const items = [
   { to: "/tokens", label: "Quản lý token", icon: Monitor, permission: "tokens:read" },
   { to: "/authorization", label: "Authorization", icon: ShieldCheck, adminOnly: true },
   { to: "/products", label: "Product", icon: Package, permission: "product:read" },
+  { to: "/orders", label: "Orders", icon: ShoppingCart },
 ];
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();

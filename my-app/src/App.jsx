@@ -19,6 +19,7 @@ import RoleRoute from "./routes/RoleRoute";
 import PermissionRoute from "./routes/PermissionRoute";
 import Unauthorized from "./pages/Unauthorized";
 import Shop from "./pages/Shop";
+import Orders from "./pages/Orders";
 
 export default function App() {
   return <AuthProvider><TokenRefreshNotifications /><PermissionProvider><Routes>
@@ -38,6 +39,7 @@ export default function App() {
       <Route element={<PermissionRoute permission="product:read" />}>
         <Route path="/products" element={<Products />} />
       </Route>
+      <Route path="/orders" element={<Orders />} />
       <Route element={<RoleRoute allowedRoles={["admin"]} />}>
         <Route path="/authorization" element={<Authorization />} />
       </Route>
