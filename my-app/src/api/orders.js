@@ -18,4 +18,8 @@ function search({ page = 0, size = 20, filters = [], signal } = {}) {
   });
 }
 
-export const orderApi = { search };
+function executeSingleAfterCreation(orderId) {
+  return call(`/executeSingleAfterCreation?orderId=${orderId}`, { method: "POST" });
+}
+
+export const orderApi = { search, executeSingleAfterCreation };

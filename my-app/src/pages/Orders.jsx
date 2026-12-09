@@ -9,11 +9,12 @@ const statusColors = {
   CONFIRMED: "success",
   CANCELLED: "danger",
 };
-const statusOptions = Object.keys(statusColors);
+const pendingStatuses = ["PENDING"];
+const processedStatuses = ["AWAITING_PAYMENT", "PAYMENT_PROCESSING", "CONFIRMED", "CANCELLED"];
 const pageSizes = [10, 20, 50];
 const emptyFilters = { id: "", customerId: "", batchId: "", status: "" };
 
-function buildFilters(values) {
+function buildFilters(values, tab) {
   const filters = [];
   if (/^\d+$/.test(values.id.trim())) {
     filters.push({ field: "id", operator: "EQ", value: values.id.trim() });
@@ -24,8 +25,12 @@ function buildFilters(values) {
   if (/^\d+$/.test(values.batchId.trim())) {
     filters.push({ field: "batchId", operator: "EQ", value: values.batchId.trim() });
   }
-  if (values.status) {
+  if (tab === "pending") {
+    filters.push({ field: "status", operator: "EQ", value: "PENDING" });
+  } else if (values.status) {
     filters.push({ field: "status", operator: "EQ", value: values.status });
+  } else {
+    filters.push({ field: "status", operator: "NE", value: "PENDING" });
   }
   return filters;
 }
@@ -43,15 +48,17 @@ function itemsTitle(items) {
 }
 
 export default function Orders() {
+  const [tab, setTab] = useState("pending");
   const [orders, setOrders] = useState([]);
   const [totalElements, setTotalElements] = useState(0);
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
-  const [draft, setDraft] = useState(emptyFilters);
-  const [filters, setFilters] = useState([]);
+  const [draft, setDraft] = useState({ ...emptyFilters, status: "PENDING" });
+  const [filters, setFilters] = useState(buildFilters({ ...emptyFilters, status: "PENDING" }, "pending"));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
+  const [executing, setExecuting] = useState(new Set());
 
   useEffect(() => {
     let disposed = false;
@@ -73,16 +80,30 @@ export default function Orders() {
   }, [page, size, filters, reload]);
 
   const totalPages = totalElements > 0 ? Math.ceil(totalElements / size) : 0;
+  const statusOptions = tab === "pending" ? pendingStatuses : processedStatuses;
 
   function applyFilters(event) {
     event.preventDefault();
-    setFilters(buildFilters(draft));
+    setFilters(buildFilters(draft, tab));
     setPage(0);
   }
 
   function clearFilters() {
-    setDraft(emptyFilters);
-    setFilters([]);
+    const nextDraft = tab === "pending"
+      ? { ...emptyFilters, status: "PENDING" }
+      : { ...emptyFilters };
+    setDraft(nextDraft);
+    setFilters(buildFilters(nextDraft, tab));
+    setPage(0);
+  }
+
+  function changeTab(next) {
+    const nextDraft = tab === next ? draft : (next === "pending"
+      ? { ...emptyFilters, id: draft.id, customerId: draft.customerId, batchId: draft.batchId, status: "PENDING" }
+      : { ...emptyFilters, id: draft.id, customerId: draft.customerId, batchId: draft.batchId, status: "" });
+    setTab(next);
+    setDraft(nextDraft);
+    setFilters(buildFilters(nextDraft, next));
     setPage(0);
   }
 
@@ -90,8 +111,31 @@ export default function Orders() {
     setDraft(current => ({ ...current, [field]: value }));
   }
 
+  async function executeOrder(orderId) {
+    setExecuting(prev => new Set(prev).add(orderId));
+    try {
+      await orderApi.executeSingleAfterCreation(orderId);
+      setReload(value => value + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExecuting(prev => {
+        const next = new Set(prev);
+        next.delete(orderId);
+        return next;
+      });
+    }
+  }
+
   return <section className="panel">
     <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">Tra cứu đơn hàng với bộ lọc theo mã đơn, khách hàng, batch và trạng thái.</p>
+
+    <div className="flex gap-2 mb-4">
+      <button type="button" className={`action-button ${tab === "pending" ? "font-semibold" : ""}`}
+        onClick={() => changeTab("pending")} disabled={loading}>Chưa xử lý</button>
+      <button type="button" className={`action-button ${tab === "processed" ? "font-semibold" : ""}`}
+        onClick={() => changeTab("processed")} disabled={loading}>Đã xử lý</button>
+    </div>
 
     <form onSubmit={applyFilters} className="flex flex-wrap items-end gap-3 mb-4">
       <label className="flex flex-col gap-1">Mã đơn
@@ -106,13 +150,14 @@ export default function Orders() {
         <input className="table-input w-32" aria-label="Batch" inputMode="numeric" value={draft.batchId}
           onChange={event => change("batchId", event.target.value)} />
       </label>
-      <label className="flex flex-col gap-1">Trạng thái
+      {tab === "processed" && <label className="flex flex-col gap-1">Trạng thái
         <select className="table-input w-48" aria-label="Trạng thái" value={draft.status}
           onChange={event => change("status", event.target.value)}>
-          <option value="">— Tất cả —</option>
+          <option value="">— Tất cả đã xử lý —</option>
           {statusOptions.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
-      </label>
+      </label>}
+      {tab === "pending" && <input type="hidden" value="PENDING" />}
       <button type="submit" className="action-button" disabled={loading}>Lọc</button>
       <button type="button" className="action-button" disabled={loading} onClick={clearFilters}>Xoá lọc</button>
       <button type="button" className="action-button" disabled={loading} onClick={() => setReload(value => value + 1)}>Tải lại</button>
@@ -128,6 +173,7 @@ export default function Orders() {
           <th>Order ID</th><th>Khách hàng</th><th>Trạng thái</th><th>Sản phẩm</th>
           <th className="text-right">Tổng tiền</th><th className="text-right">Phí ship</th>
           <th>Batch</th><th>Lỗi</th><th>Ngày tạo</th><th>Cập nhật</th>
+          {tab === "pending" && <th>Thao tác</th>}
         </tr></thead>
         <tbody>{orders.map(order => <tr key={order.id}>
           <td>{order.id}</td>
@@ -140,6 +186,12 @@ export default function Orders() {
           <td className="max-w-72 truncate" title={order.error || ""}>{order.error || ""}</td>
           <td>{order.createdAt ? new Date(order.createdAt).toLocaleString("vi-VN") : ""}</td>
           <td>{order.updatedAt ? new Date(order.updatedAt).toLocaleString("vi-VN") : ""}</td>
+          {tab === "pending" && <td>
+            <button type="button" className="action-button" disabled={executing.has(order.id)}
+              onClick={() => executeOrder(order.id)}>
+              {executing.has(order.id) ? "Đang chạy..." : "Thực thi"}
+            </button>
+          </td>}
         </tr>)}</tbody>
       </table>
     </div>
