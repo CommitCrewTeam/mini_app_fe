@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { orderApi } from "../api/orders";
+import OrderDetail from "../components/OrderDetail";
 
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 const statusColors = {
@@ -59,6 +60,7 @@ export default function Orders() {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [executing, setExecuting] = useState(new Set());
+  const [viewOrder, setViewOrder] = useState(null);
 
   useEffect(() => {
     let disposed = false;
@@ -173,7 +175,7 @@ export default function Orders() {
           <th>Order ID</th><th>Khách hàng</th><th>Trạng thái</th><th>Sản phẩm</th>
           <th className="text-right">Tổng tiền</th><th className="text-right">Phí ship</th>
           <th>Batch</th><th>Lỗi</th><th>Ngày tạo</th><th>Cập nhật</th>
-          {tab === "pending" && <th>Thao tác</th>}
+          <th>Thao tác</th>
         </tr></thead>
         <tbody>{orders.map(order => <tr key={order.id}>
           <td>{order.id}</td>
@@ -186,12 +188,14 @@ export default function Orders() {
           <td className="max-w-72 truncate" title={order.error || ""}>{order.error || ""}</td>
           <td>{order.createdAt ? new Date(order.createdAt).toLocaleString("vi-VN") : ""}</td>
           <td>{order.updatedAt ? new Date(order.updatedAt).toLocaleString("vi-VN") : ""}</td>
-          {tab === "pending" && <td>
-            <button type="button" className="action-button" disabled={executing.has(order.id)}
+          <td className="whitespace-nowrap">
+            <button type="button" className="action-button mr-2" aria-label={`Xem đơn hàng #${order.id}`}
+              onClick={() => setViewOrder(order)}>Xem</button>
+            {tab === "pending" && <button type="button" className="action-button" disabled={executing.has(order.id)}
               onClick={() => executeOrder(order.id)}>
               {executing.has(order.id) ? "Đang chạy..." : "Thực thi"}
-            </button>
-          </td>}
+            </button>}
+          </td>
         </tr>)}</tbody>
       </table>
     </div>
@@ -212,5 +216,7 @@ export default function Orders() {
         <button className="action-button" disabled={loading || page >= totalPages - 1} onClick={() => setPage(value => value + 1)}>Sau</button>
       </div>
     </div>
+
+    {viewOrder && <OrderDetail key={viewOrder.id} order={viewOrder} onClose={() => setViewOrder(null)} />}
   </section>;
 }
