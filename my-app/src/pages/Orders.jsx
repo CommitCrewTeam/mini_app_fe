@@ -5,13 +5,13 @@ import OrderDetail from "../components/OrderDetail";
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 const statusColors = {
   PENDING: "warning",
-  AWAITING_PAYMENT: "warning",
   PAYMENT_PROCESSING: "warning",
-  CONFIRMED: "success",
+  PAYMENT_PROCESSED: "success",
+  SHIPPED: "success",
   CANCELLED: "danger",
 };
 const pendingStatuses = ["PENDING"];
-const processedStatuses = ["AWAITING_PAYMENT", "PAYMENT_PROCESSING", "CONFIRMED", "CANCELLED"];
+const processedStatuses = ["PAYMENT_PROCESSING", "PAYMENT_PROCESSED", "SHIPPED", "CANCELLED"];
 const pageSizes = [10, 20, 50];
 const emptyFilters = { id: "", customerId: "", batchId: "", status: "" };
 

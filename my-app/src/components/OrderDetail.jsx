@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 const currency = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 const statusColors = {
   PENDING: "warning",
-  AWAITING_PAYMENT: "warning",
   PAYMENT_PROCESSING: "warning",
-  CONFIRMED: "success",
+  PAYMENT_PROCESSED: "success",
+  SHIPPED: "success",
   CANCELLED: "danger",
 };
 const date = value => value ? new Date(value).toLocaleString("vi-VN") : "—";
