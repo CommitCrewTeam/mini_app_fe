@@ -112,7 +112,7 @@ export default function OrderImports() {
 
   return <div className="space-y-6">
     <section className="panel">
-      <p className="mt-1 mb-6 text-[var(--color-text-secondary)]">Tải file CSV để tạo batch đơn hàng. Mỗi dòng là 1 đơn hàng (1 sản phẩm). Sau khi upload xong, approve để tạo đơn và chạy luồng đặt hàng bất đồng bộ.</p>
+      <p className="mt-1 mb-6 text-[var(--color-text-secondary)]">Tải file CSV để tạo batch đơn hàng. Mỗi dòng là 1 đơn hàng (1 sản phẩm). Sau khi upload xong, approve để tạo đơn PENDING. Sau đó bấm Execute để chạy luồng đặt hàng.</p>
       <form onSubmit={upload} className="space-y-4">
         <label className="flex flex-col gap-2">File CSV
           <input className="table-input w-full" type="file" accept=".csv,text/csv" required disabled={!!busy}
@@ -190,7 +190,7 @@ export default function OrderImports() {
         để chọn bước cần giả lập lỗi. File cũ 5 cột vẫn được hỗ trợ. Giữ đúng thứ tự cột và dòng tiêu đề như mẫu.
       </p>
       <a className="action-button inline-flex mt-4" href={`${import.meta.env.BASE_URL}templates/order-import.csv`} download="order-import.csv">Tải CSV mẫu</a>
-      <p className="mt-4 text-xs text-[var(--color-text-secondary)]">Sau khi approve, hệ thống tạo order PENDING và chạy tiếp luồng giữ kho/thanh toán bất đồng bộ như đặt hàng thường.</p>
+      <p className="mt-4 text-xs text-[var(--color-text-secondary)]">Sau khi approve, hệ thống chỉ tạo order PENDING. Bấm Execute để chạy giữ kho và thanh toán.</p>
     </section>
   </div>;
 }
