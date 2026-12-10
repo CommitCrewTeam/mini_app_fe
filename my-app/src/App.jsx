@@ -9,6 +9,7 @@ import { TokenRefreshNotifications } from "./components/common/TokenSessionStatu
 import Products from "./pages/Products";
 import ImportScreen from "./pages/ImportScreen";
 import OrderImportScreen from "./pages/OrderImportScreen";
+import BalanceUpdateImportScreen from "./pages/BalanceUpdateImportScreen";
 import AccountImport from "./pages/AccountImport";
 import Authorization from "./pages/Authorization";
 import NotFound from "./pages/NotFound";
@@ -30,6 +31,7 @@ export default function App() {
       <Route path="/account" element={<Account />} />
       <Route path="/" element={<ImportScreen />} />
       <Route path="/order-import" element={<OrderImportScreen />} />
+      <Route path="/balance-update-import" element={<BalanceUpdateImportScreen />} />
       <Route path="/account-import" element={<AccountImport />} />
       <Route path="/change-password" element={<ChangePassword />} />
       <Route element={<PermissionRoute permission="tokens:read" />}>

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload, Users, FileSpreadsheet, ShoppingCart } from "lucide-react";
+import { ShieldCheck, Package, LogOut, User, KeyRound, Monitor, Upload, Users, FileSpreadsheet, ShoppingCart, ArrowLeftRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePermissions } from "../../context/PermissionContext";
 import { useState } from "react";
@@ -7,6 +7,7 @@ const items = [
   { to: "/shop", label: "Cửa hàng", icon: Package },
   { to: "/", label: "Product Import", icon: Upload },
   { to: "/order-import", label: "Order Import", icon: FileSpreadsheet },
+  { to: "/balance-update-import", label: "Debit/Credit Import", icon: ArrowLeftRight },
   { to: "/account-import", label: "Account Import", icon: Users },
   { to: "/account", label: "My account", icon: User },
   { to: "/change-password", label: "Change password", icon: KeyRound },
