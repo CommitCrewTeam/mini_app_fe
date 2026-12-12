@@ -58,6 +58,7 @@ export default function BalanceUpdateImport() {
             <li><code>POST /deb_cred_service/api/v1/balance-updates/imports/list</code> (danh sách import)</li>
             <li><code>GET /deb_cred_service/api/v1/balance-updates/imports/{'{importId}'}</code> (chi tiết entries)</li>
             <li><code>GET /deb_cred_service/api/v1/balance-updates/imports/{'{importId}'}/stat</code> (thống kê)</li>
+            <li><code>POST /deb_cred_service/api/v1/balance-updates/imports/{'{importId}'}/validate</code> (validate lại entries)</li>
             <li><code>POST /deb_cred_service/api/v1/balance-updates/imports/{'{importId}'}/approve</code> (approve; body <code>{'{warningSkip}'}</code>)</li>
             <li><code>GET /deb_cred_worker_service/api/v1/balance-updates/attempts?importId=...</code> (xem kết quả worker xử lý)</li>
           </ul>

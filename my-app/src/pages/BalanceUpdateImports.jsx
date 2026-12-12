@@ -14,6 +14,7 @@ const statusColors = {
   APPROVE_IN_PROGRESS: "warning",
 };
 const statusOptions = Object.keys(statusColors);
+const validatableStatuses = new Set(["VALIDATE_SUCCEEDED", "VALIDATE_FAILED", "APPROVE_VALIDATION_FAILED"]);
 const pageSizes = [10, 20, 50];
 
 export default function BalanceUpdateImports() {
@@ -27,6 +28,7 @@ export default function BalanceUpdateImports() {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [approvingId, setApprovingId] = useState(null);
+  const [validatingId, setValidatingId] = useState(null);
   const [acceptedWarnings, setAcceptedWarnings] = useState({});
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
@@ -58,6 +60,24 @@ export default function BalanceUpdateImports() {
   }, [page, size, statusFilter, reload]);
 
   const totalPages = totalElements > 0 ? Math.ceil(totalElements / size) : 0;
+
+  async function revalidate(item) {
+    if (submitting.current || !validatableStatuses.has(item.status) || !/^\d+$/.test(String(item.id))) return;
+    submitting.current = true;
+    setValidatingId(item.id);
+    setActionError("");
+    setNotice("");
+    try {
+      await balanceUpdateApi.validate(item.id);
+      setNotice(`Đã gửi validate lại cho import #${item.id}.`);
+      setReload(v => v + 1);
+    } catch (err) {
+      setActionError(err.message);
+    } finally {
+      submitting.current = false;
+      setValidatingId(null);
+    }
+  }
 
   async function approve(item) {
     if (submitting.current || item.status !== "VALIDATE_SUCCEEDED" || !/^\d+$/.test(String(item.id))) return;
@@ -125,8 +145,13 @@ export default function BalanceUpdateImports() {
           <td>{item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : ""}</td>
           <td>
             <button type="button" className="action-button mr-2" onClick={() => setViewId(item.id)}>Xem</button>
+            <button type="button" className="action-button mr-2"
+              disabled={loading || approvingId !== null || validatingId !== null || !validatableStatuses.has(item.status)}
+              onClick={() => revalidate(item)}>
+              {validatingId === item.id ? "Đang gửi..." : "Validate"}
+            </button>
             <button type="button" className="action-button"
-              disabled={loading || approvingId !== null || item.status !== "VALIDATE_SUCCEEDED" || !/^\d+$/.test(String(item.id))}
+              disabled={loading || approvingId !== null || validatingId !== null || item.status !== "VALIDATE_SUCCEEDED" || !/^\d+$/.test(String(item.id))}
               onClick={() => approve(item)}>
               {approvingId === item.id ? "Đang gửi..." : "Approve"}
             </button>

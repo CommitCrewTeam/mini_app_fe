@@ -31,6 +31,7 @@ export const balanceUpdateApi = {
   detail: (id, page = 0, size = 20, signal) =>
     call(`/imports/${encodeURIComponent(id)}?page=${page}&size=${size}`, { signal }),
   stat: (id, signal) => call(`/imports/${encodeURIComponent(id)}/stat`, { signal }),
+  validate: id => call(`/imports/${encodeURIComponent(id)}/validate`, { method: "POST" }),
   approve: (id, warningSkip = false) =>
     call(`/imports/${encodeURIComponent(id)}/approve`, { method: "POST", body: { warningSkip } }),
   attempts: (importId, page = 0, size = 20, signal) =>
