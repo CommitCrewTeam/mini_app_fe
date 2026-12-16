@@ -80,7 +80,7 @@ export default function BalanceUpdateImports() {
   }
 
   async function approve(item) {
-    if (submitting.current || item.status !== "VALIDATE_SUCCEEDED" || !/^\d+$/.test(String(item.id))) return;
+    if (submitting.current || !["VALIDATE_SUCCEEDED", "VALIDATE_FAILED"].includes(item.status) || !/^\d+$/.test(String(item.id))) return;
     submitting.current = true;
     setApprovingId(item.id);
     setActionError("");
@@ -96,6 +96,8 @@ export default function BalanceUpdateImports() {
       setReload(v => v + 1);
     } catch (err) {
       setActionError(err.message);
+      // Some batches may have succeeded even when approval returns a conflict.
+      setReload(v => v + 1);
     } finally {
       submitting.current = false;
       setApprovingId(null);
@@ -104,7 +106,7 @@ export default function BalanceUpdateImports() {
 
   return <section className="panel">
     <p className="mt-1 mb-4 text-[var(--color-text-secondary)]">
-      Danh sách file import debit/credit (balance update). Lọc theo trạng thái và approve khi đã <code>VALIDATE_SUCCEEDED</code>.
+      Danh sách file import debit/credit (balance update). Lọc theo trạng thái và approve khi đã <code>VALIDATE_SUCCEEDED</code> / <code>VALIDATE_FAILED</code>. Batch lỗi được bỏ qua, batch hợp lệ vẫn được gửi.
       Dùng chung cho cả 2 mode: <code>poll</code> (approve = mark QUEUED) và <code>kafka</code> (approve = publish command).
     </p>
     {error && <p role="alert" className="text-red-600 mb-3">{error}</p>}
@@ -151,11 +153,11 @@ export default function BalanceUpdateImports() {
               {validatingId === item.id ? "Đang gửi..." : "Validate"}
             </button>
             <button type="button" className="action-button"
-              disabled={loading || approvingId !== null || validatingId !== null || item.status !== "VALIDATE_SUCCEEDED" || !/^\d+$/.test(String(item.id))}
+              disabled={loading || approvingId !== null || validatingId !== null || !["VALIDATE_SUCCEEDED", "VALIDATE_FAILED"].includes(item.status) || !/^\d+$/.test(String(item.id))}
               onClick={() => approve(item)}>
               {approvingId === item.id ? "Đang gửi..." : "Approve"}
             </button>
-            {item.status === "VALIDATE_SUCCEEDED" && Number(item.warningCount) > 0 && (
+            {["VALIDATE_SUCCEEDED", "VALIDATE_FAILED"].includes(item.status) && Number(item.warningCount) > 0 && (
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={acceptedWarnings[item.id] === true} disabled={approvingId !== null}
                   onChange={e => setAcceptedWarnings(c => ({ ...c, [item.id]: e.target.checked }))} />

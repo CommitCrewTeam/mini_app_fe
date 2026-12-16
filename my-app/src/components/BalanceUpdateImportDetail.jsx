@@ -70,7 +70,7 @@ export default function BalanceUpdateImportDetail({ importId, onClose }) {
   }, [importId, page, size, reload]);
 
   const header = data?.header;
-  const canApprove = header?.status === "VALIDATE_SUCCEEDED";
+  const canApprove = ["VALIDATE_SUCCEEDED", "VALIDATE_FAILED"].includes(header?.status);
 
   async function approve(warningSkip) {
     if (inFlight.current || !canApprove) return;
@@ -85,6 +85,8 @@ export default function BalanceUpdateImportDetail({ importId, onClose }) {
       setReload(v => v + 1);
     } catch (err) {
       setActionError(err.message);
+      // Some batches may have succeeded even when approval returns a conflict.
+      setReload(v => v + 1);
     } finally {
       inFlight.current = false;
       setBusy(false);
